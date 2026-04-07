@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建筑机器人深度技术解析 | 从感知到执行的全面剖析</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1E3A5F;
+            --secondary: #E67E22;
+            --bg: #FAFBFC;
+            --text: #2C3E50;
+            --text-light: #5D6D7E;
+            --border: #E5E8E8;
+            --card-bg: #FFFFFF;
+            --gradient-start: #1E3A5F;
+            --gradient-end: #2980B9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 16px;
+            line-height: 1.8;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(30, 58, 95, 0.1);
+            z-index: 1000;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--secondary), var(--primary));
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        /* Layout */
+        .container {
+            display: flex;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            gap: 40px;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            width: 280px;
+            height: calc(100vh - 40px);
+            overflow-y: auto;
+            top: 20px;
+            left: calc((100vw - 1400px) / 2);
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            padding: 24px;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .sidebar-title {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-list {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin: 4px 0;
+        }
+
+        .nav-link {
+            display: block;
+            padding: 8px 12px;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 14px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background: rgba(30, 58, 95, 0.05);
+            color: var(--primary);
+        }
+
+        .nav-link.active {
+            background: rgba(30, 58, 95, 0.1);
+            color: var(--primary);
+            border-left-color: var(--secondary);
+            font-weight: 500;
+        }
+
+        .nav-link.sub {
+            padding-left: 24px;
+            font-size: 13px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 320px;
+            flex: 1;
+            max-width: 900px;
+            padding: 40px 0;
+        }
+
+        /* Typography */
+        h1 {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1.3;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 48px 0 24px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid var(--secondary);
+        }
+
+        h3 {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--primary);
+            margin: 36px 0 16px;
+        }
+
+        h4 {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            margin: 24px 0 12px;
+        }
+
+        p {
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            padding: 60px 40px;
+            border-radius: 16px;
+            margin-bottom: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(230, 126, 34, 0.2) 0%, transparent 70%);
+        }
+
+        .hero h1 {
+            color: white;
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .hero-subtitle {
+            font-size: 20px;
+            opacity: 0.9;
+            max-width: 600px;
+        }
+
+        .hero-meta {
+            display: flex;
+            gap: 24px;
+            margin-top: 32px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* Article Info Box */
+        .info-box {
+            background: linear-gradient(135deg, #FFF9E6, #FFF5D6);
+            border-left: 4px solid var(--secondary);
+            padding: 20px 24px;
+            border-radius: 0 8px 8px 0;
+            margin: 24px 0;
+        }
+
+        .info-box-title {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-weight: 600;
+            color: var(--secondary);
+            margin-bottom: 8px;
+        }
+
+        /* Charts & Visualizations */
+        .chart-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 32px 0;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .chart-title {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .echarts-container {
+            width: 100%;
+            height: 400px;
+        }
+
+        .mermaid-container {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        /* Canvas Animations */
+        .canvas-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .canvas-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #152a45;
+        }
+
+        .btn-secondary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #d35400;
+        }
+
+        /* ROI Calculator */
+        .roi-calculator {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 32px;
+            margin: 32px 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        .roi-calculator h3 {
+            text-align: center;
+            margin-top: 0;
+        }
+
+        .slider-group {
+            margin: 20px 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-family: 'Noto Sans SC', sans-serif;
+        }
+
+        .slider-value {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--border);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--secondary);
+            cursor: pointer;
+        }
+
+        .roi-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 24px;
+        }
+
+        .roi-card {
+            background: linear-gradient(135deg, var(--primary), #2980B9);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .roi-card-value {
+            font-size: 32px;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .roi-card-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 14px;
+        }
+
+        .data-table th {
+            background: var(--primary);
+            color: white;
+            padding: 12px 16px;
+            text-align: left;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(30, 58, 95, 0.03);
+        }
+
+        .data-table tr:hover {
+            background: rgba(30, 58, 95, 0.06);
+        }
+
+        /* SVG Interactive */
+        .svg-interactive {
+            cursor: pointer;
+        }
+
+        .svg-interactive:hover {
+            filter: brightness(1.1);
+        }
+
+        .svg-tooltip {
+            position: absolute;
+            background: rgba(30, 58, 95, 0.95);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .svg-tooltip.visible {
+            opacity: 1;
+        }
+
+        /* Code Blocks */
+        pre {
+            background: #1E1E1E;
+            color: #D4D4D4;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(30, 58, 95, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        pre code {
+            background: none;
+            padding: 0;
+        }
+
+        /* Highlight Box */
+        .highlight-box {
+            background: linear-gradient(135deg, #E8F4FD, #D6EAF8);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            border: 1px solid #AED6F1;
+        }
+
+        .highlight-box h4 {
+            color: var(--primary);
+            margin-top: 0;
+        }
+
+        /* Case Study */
+        .case-study {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 32px;
+            margin: 32px 0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--secondary);
+        }
+
+        .case-study-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .case-study-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--secondary), #F39C12);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .case-study-title {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .case-study-meta {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* Back to Top */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 48px;
+            height: 48px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 999;
+        }
+
+        .back-to-top.visible {
+            opacity: 1;
+        }
+
+        .back-to-top:hover {
+            background: var(--secondary);
+            transform: translateY(-4px);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .container {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 28px; }
+            h2 { font-size: 22px; }
+            h3 { font-size: 18px; }
+            .hero { padding: 40px 24px; }
+            .hero h1 { font-size: 32px; }
+            .echarts-container { height: 300px; }
+        }
+
+        /* Dark Mode */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1A1A2E;
+                --card-bg: #16213E;
+                --text: #E8E8E8;
+                --text-light: #A0A0A0;
+                --border: #2D3748;
+            }
+            .info-box {
+                background: linear-gradient(135deg, #3D2914, #2D1F0F);
+            }
+            .highlight-box {
+                background: linear-gradient(135deg, #1A3A52, #0F2744);
+            }
+        }
+
+        /* Animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        /* Step Animation */
+        .step-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .step {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            background: rgba(30, 58, 95, 0.05);
+            border-radius: 8px;
+            opacity: 0.5;
+            transition: all 0.3s;
+        }
+
+        .step.active {
+            opacity: 1;
+            background: rgba(230, 126, 34, 0.1);
+            border-left: 3px solid var(--secondary);
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .step.active .step-number {
+            background: var(--secondary);
+        }
+
+        /* Comparison Cards */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        .comparison-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            transition: all 0.3s;
+        }
+
+        .comparison-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+
+        .comparison-card h4 {
+            color: var(--primary);
+            margin-top: 0;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(30, 58, 95, 0.1);
+            color: var(--primary);
+            border-radius: 20px;
+            font-size: 12px;
+            font-family: 'Noto Sans SC', sans-serif;
+            margin: 4px 4px 4px 0;
+        }
+
+        .tag.highlight {
+            background: rgba(230, 126, 34, 0.15);
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Progress Bar -->
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Tooltip -->
+    <div class="svg-tooltip" id="svgTooltip"></div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">目录导航</div>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item"><a href="#intro" class="nav-link">引言</a></li>
+            <li class="nav-item"><a href="#overview" class="nav-link">施工机器人技术全景</a></li>
+            <li class="nav-item">
+                <a href="#core-tech" class="nav-link">核心技术原理解析</a>
+            </li>
+            <li class="nav-item"><a href="#perception" class="nav-link sub">感知系统</a></li>
+            <li class="nav-item"><a href="#control" class="nav-link sub">决策与控制</a></li>
+            <li class="nav-item"><a href="#actuation" class="nav-link sub">执行机构</a></li>
+            <li class="nav-item">
+                <a href="#applications" class="nav-link">典型应用场景</a>
+            </li>
+            <li class="nav-item"><a href="#masonry" class="nav-link sub">砌筑机器人</a></li>
+            <li class="nav-item"><a href="#welding" class="nav-link sub">焊接机器人</a></li>
+            <li class="nav-item"><a href="#painting" class="nav-link sub">喷涂机器人</a></li>
+            <li class="nav-item"><a href="#3dprinting" class="nav-link sub">混凝土3D打印</a></li>
+            <li class="nav-item"><a href="#rebar" class="nav-link sub">钢筋绑扎机器人</a></li>
+            <li class="nav-item"><a href="#challenges" class="nav-link">技术挑战与解决方案</a></li>
+            <li class="nav-item"><a href="#roi" class="nav-link">投资回报分析</a></li>
+            <li class="nav-item"><a href="#future" class="nav-link">未来趋势展望</a></li>
+            <li class="nav-item"><a href="#conclusion" class="nav-link">结语</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <main class="main-content">
+            <!-- Hero Section -->
+            <header class="hero">
+                <h1>建筑机器人深度技术解析</h1>
+                <p class="hero-subtitle">从感知到执行的全面剖析：核心技术原理、工程应用实践与投资决策指南</p>
+                <div class="hero-meta">
+                    <span>📊 深度技术文章</span>
+                    <span>🏗️ 聚焦施工环节</span>
+                    <span>📈 含ROI计算器</span>
+                </div>
+            </header>
+
+            <!-- Section 1: Introduction -->
+            <section id="intro">
+                <h2>一、引言：建筑行业自动化的必然趋势</h2>
+
+                <p>全球建筑行业正面临前所未有的挑战。根据国际劳工组织的数据，建筑业劳动力短缺已成为全球性问题——在美国，建筑工人平均年龄已达42岁，而新增劳动力供给持续萎缩；在日本，建筑业劳动力缺口预计在2025年达到130万人；中国虽为"基建狂魔"，但同样面临"招工难、用工贵"的困境，年轻一代对建筑工地的远离使得行业平均用工成本在过去五年上涨了40%以上。</p>
+
+                <p>与此同时，建筑行业的劳动生产率增长却长期滞后。麦肯锡全球研究院的数据显示，过去20年间，建筑行业的劳动生产率年均增长仅1%，远低于制造业的3.6%和全球经济平均的2.8%。这种效率停滞与日益增长的基础设施需求形成了尖锐矛盾——预计到2050年，全球需要新增建筑面积相当于过去4000年建筑总量的总和，以容纳新增人口和城市化进程。</p>
+
+                <div class="info-box">
+                    <div class="info-box-title">核心痛点一览</div>
+                    <p style="margin-bottom: 0;"><strong>劳动力危机</strong>：全球建筑业工人平均年龄超过40岁，青黄不接<br>
+                    <strong>安全事故高发</strong>：建筑业死亡率是其他行业的3-5倍<br>
+                    <strong>效率瓶颈</strong>：20年生产率增长仅1%，数字化程度在所有行业中排名倒数第二<br>
+                    <strong>质量波动</strong>：人工操作导致施工质量一致性差，返工率高达30%</p>
+                </div>
+
+                <p>在此背景下，建筑机器人技术应运而生，被视为破解行业困境的关键突破口。与工业机器人不同，建筑机器人面临的是动态、非结构化的开放环境：不平整的地形、变化的光照、复杂的物料、以及与人类工人的紧密协作需求。这些独特的挑战催生了一系列专门的技术创新，使建筑机器人成为机器人学、计算机视觉、控制理论和材料科学等多学科交叉的前沿领域。</p>
+
+                <p>本文将从建筑行业从业者的视角出发，深度解析施工机器人的核心技术原理，剖析典型应用场景的工程实践，并提供可量化的投资回报分析框架。无论你是正在评估技术采购决策的项目经理，还是寻求技术升级路径的施工企业管理者，本文都将为你提供系统性的技术参考。</p>
+            </section>
+
+            <!-- Section 2: Overview -->
+            <section id="overview">
+                <h2>二、施工机器人技术全景</h2>
+
+                <h3>2.1 按施工环节的分类体系</h3>
+
+                <p>施工机器人可按其在建筑生命周期中的参与环节进行系统分类。下图展示了当前市场上主流施工机器人在各环节的分布情况：</p>
+
+                <!-- Chart: Robot Classification -->
+                <div class="chart-container">
+                    <div class="chart-title">施工机器人分类全景图</div>
+                    <svg viewBox="0 0 900 500" id="robotClassification">
+                        <!-- Background -->
+                        <rect width="900" height="500" fill="#FAFBFC"/>
+
+                        <!-- Title -->
+                        <text x="450" y="30" text-anchor="middle" font-family="Noto Sans SC" font-size="18" font-weight="600" fill="#1E3A5F">建筑施工全流程机器人覆盖图</text>
+
+                        <!-- Timeline -->
+                        <line x1="50" y1="80" x2="850" y2="80" stroke="#E5E8E8" stroke-width="4"/>
+
+                        <!-- Stage 1: Foundation -->
+                        <g class="stage-group" data-stage="foundation">
+                            <circle cx="150" cy="80" r="8" fill="#1E3A5F"/>
+                            <text x="150" y="60" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">地基工程</text>
+                            <rect x="80" y="120" width="140" height="80" rx="8" fill="rgba(30,58,95,0.1)" stroke="#1E3A5F" stroke-width="2" class="svg-interactive"/>
+                            <text x="150" y="145" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#1E3A5F">基坑开挖机器人</text>
+                            <text x="150" y="165" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#1E3A5F">桩基施工机器人</text>
+                            <text x="150" y="185" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#1E3A5F">地基夯实机器人</text>
+                        </g>
+
+                        <!-- Stage 2: Structure -->
+                        <g class="stage-group" data-stage="structure">
+                            <circle cx="300" cy="80" r="8" fill="#E67E22"/>
+                            <text x="300" y="60" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">主体结构</text>
+                            <rect x="230" y="220" width="140" height="100" rx="8" fill="rgba(230,126,34,0.15)" stroke="#E67E22" stroke-width="2" class="svg-interactive"/>
+                            <text x="300" y="245" text-anchor="middle" font-family="Noto Sans SC" font-size="11" font-weight="600" fill="#E67E22">钢筋工程</text>
+                            <text x="300" y="265" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">钢筋绑扎机器人</text>
+                            <text x="300" y="285" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">钢筋弯曲机器人</text>
+                            <text x="300" y="305" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">钢筋焊接机器人</text>
+                        </g>
+
+                        <!-- Stage 3: Masonry -->
+                        <g class="stage-group" data-stage="masonry">
+                            <circle cx="450" cy="80" r="8" fill="#27AE60"/>
+                            <text x="450" y="60" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">砌体/混凝土</text>
+                            <rect x="380" y="120" width="140" height="80" rx="8" fill="rgba(39,174,96,0.1)" stroke="#27AE60" stroke-width="2" class="svg-interactive"/>
+                            <text x="450" y="145" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">砌筑机器人</text>
+                            <text x="450" y="165" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">混凝土3D打印</text>
+                            <text x="450" y="185" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">混凝土浇筑机器人</text>
+                        </g>
+
+                        <!-- Stage 4: Finishing -->
+                        <g class="stage-group" data-stage="finishing">
+                            <circle cx="600" cy="80" r="8" fill="#9B59B6"/>
+                            <text x="600" y="60" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">装饰装修</text>
+                            <rect x="530" y="220" width="140" height="100" rx="8" fill="rgba(155,89,182,0.1)" stroke="#9B59B6" stroke-width="2" class="svg-interactive"/>
+                            <text x="600" y="245" text-anchor="middle" font-family="Noto Sans SC" font-size="11" font-weight="600" fill="#9B59B6">表面工程</text>
+                            <text x="600" y="265" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">喷涂机器人</text>
+                            <text x="600" y="285" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">打磨机器人</text>
+                            <text x="600" y="305" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">贴砖机器人</text>
+                        </g>
+
+                        <!-- Stage 5: MEP -->
+                        <g class="stage-group" data-stage="mep">
+                            <circle cx="750" cy="80" r="8" fill="#3498DB"/>
+                            <text x="750" y="60" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">机电安装</text>
+                            <rect x="680" y="120" width="140" height="80" rx="8" fill="rgba(52,152,219,0.1)" stroke="#3498DB" stroke-width="2" class="svg-interactive"/>
+                            <text x="750" y="145" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">管道焊接机器人</text>
+                            <text x="750" y="165" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">电缆敷设机器人</text>
+                            <text x="750" y="185" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">设备安装机器人</text>
+                        </g>
+
+                        <!-- Cross-cutting -->
+                        <rect x="50" y="360" width="800" height="120" rx="8" fill="rgba(30,58,95,0.05)" stroke="#1E3A5F" stroke-width="1" stroke-dasharray="5,5"/>
+                        <text x="450" y="385" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">跨环节通用机器人</text>
+
+                        <rect x="80" y="400" width="120" height="60" rx="6" fill="white" stroke="#1E3A5F" stroke-width="1" class="svg-interactive"/>
+                        <text x="140" y="425" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">物料搬运</text>
+                        <text x="140" y="445" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#5D6D7E">AGV/无人叉车</text>
+
+                        <rect x="220" y="400" width="120" height="60" rx="6" fill="white" stroke="#1E3A5F" stroke-width="1" class="svg-interactive"/>
+                        <text x="280" y="425" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">质量检测</text>
+                        <text x="280" y="445" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#5D6D7E">巡检/扫描机器人</text>
+
+                        <rect x="360" y="400" width="120" height="60" rx="6" fill="white" stroke="#1E3A5F" stroke-width="1" class="svg-interactive"/>
+                        <text x="420" y="425" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">清洁维护</text>
+                        <text x="420" y="445" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#5D6D7E">高空清洁机器人</text>
+
+                        <rect x="500" y="400" width="120" height="60" rx="6" fill="white" stroke="#1E3A5F" stroke-width="1" class="svg-interactive"/>
+                        <text x="560" y="425" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">测量放线</text>
+                        <text x="560" y="445" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#5D6D7E">全站仪机器人</text>
+
+                        <rect x="640" y="400" width="180" height="60" rx="6" fill="white" stroke="#1E3A5F" stroke-width="1" class="svg-interactive"/>
+                        <text x="730" y="425" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#2C3E50">人机协作</text>
+                        <text x="730" y="445" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#5D6D7E">外骨骼/协作机械臂</text>
+                    </svg>
+                </div>
+
+                <h3>2.2 技术成熟度评估</h3>
+
+                <p>不同施工环节的机器人技术成熟度差异显著。基于技术就绪度（TRL）和市场渗透率两个维度，我们可以绘制出如下技术成熟度矩阵：</p>
+
+                <!-- Chart: Technology Maturity Radar -->
+                <div class="chart-container">
+                    <div class="chart-title">施工机器人技术成熟度雷达图</div>
+                    <canvas id="maturityRadar" width="600" height="500" style="max-width:100%;"></canvas>
+                    <div style="display:flex;justify-content:center;gap:20px;margin-top:12px;flex-wrap:wrap;">
+                        <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#5D6D7E;"><span style="width:12px;height:12px;background:#1E3A5F;border-radius:2px;"></span>技术就绪度(TRL)</span>
+                        <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:#5D6D7E;"><span style="width:12px;height:12px;background:#E67E22;border-radius:2px;"></span>市场渗透率</span>
+                    </div>
+                </div>
+
+                <p>从雷达图可以看出，<strong>焊接机器人</strong>技术最为成熟，这主要得益于汽车制造业的技术外溢——汽车工业数十年的焊接机器人应用积累了丰富的工艺数据库和控制算法，可直接迁移至钢结构焊接场景。<strong>喷涂机器人</strong>紧随其后，在室内喷涂领域已相当成熟，但外墙高空喷涂仍面临安全法规的限制。</p>
+
+                <p><strong>砌筑机器人</strong>和<strong>钢筋绑扎机器人</strong>目前处于技术验证向商业化过渡的关键阶段。这两个场景的共性难点在于：工作环境高度非结构化（每块砖、每根钢筋的位置都有微小差异），且对精度要求极高（毫米级）。</p>
+
+                <p><strong>混凝土3D打印</strong>虽在实验室和示范项目中风头正劲，但实际工程应用仍受限于材料性能、建筑规范和大规模生产经济性。这一技术更可能先在定制化、非标准构件领域找到突破口，而非取代传统浇筑工艺。</p>
+
+                <h3>2.3 市场规模与增长预测</h3>
+
+                <p>全球建筑机器人市场正处于高速增长期。根据多家咨询机构的预测，市场规模将从2023年的约15亿美元增长至2030年的超过80亿美元，年复合增长率（CAGR）达到28%。以下是各细分领域的增长预测：</p>
+
+                <!-- Chart: Market Growth -->
+                <div class="chart-container">
+                    <div class="chart-title">全球建筑机器人市场规模预测（2023-2030）</div>
+                    <div id="marketGrowthChart" class="echarts-container"></div>
+                </div>
+
+                <p>从地域分布来看，<strong>亚太地区</strong>将成为最大的市场，这主要由中国、日本和韩国的市场需求驱动。中国在政策层面大力推动智能建造，《"十四五"建筑业发展规划》明确提出到2025年智能建造与新型建筑工业化协同发展的政策体系和产业体系基本建立。日本则因人口老龄化压力，成为建筑机器人早期采用者，清水建设、大成建设等企业已有超过10年的研发积累。</p>
+
+                <p><strong>北美市场</strong>的增长主要由劳动力短缺驱动，美国建筑行业 vacant 岗位数量持续创下历史新高。<strong>欧洲市场</strong>则更关注机器人的安全合规性和绿色施工属性，欧盟的CE认证和严格的安全标准对新进入者形成了较高的门槛。</p>
+            </section>
+
+            <!-- Section 3: Core Technology -->
+            <section id="core-tech">
+                <h2>三、核心技术原理解析</h2>
+
+                <h3 id="perception">3.1 感知系统</h3>
+
+                <p>建筑机器人的感知系统是其"眼睛"和"耳朵"，负责从复杂的施工环境中提取关键信息。与工业机器人通常在受控环境中工作不同，建筑机器人需要应对光照变化、粉尘干扰、振动噪声等一系列恶劣条件。</p>
+
+                <h4>3D视觉技术对比</h4>
+
+                <p>深度感知是建筑机器人理解三维空间的基础。目前主流的三种3D视觉技术各有优劣，适用于不同的施工场景：</p>
+
+                        <!-- Chart: 3D Vision Comparison EChart -->
+                <div class="chart-container">
+                    <div class="chart-title">3D视觉技术性能对比</div>
+                    <div id="visionCompareChart" style="width:100%;height:350px;"></div>
+                </div>
+
+                <!-- Chart: 3D Vision Comparison Cards -->
+                <div class="comparison-grid">
+                    <div class="comparison-card">
+                        <h4>🔷 结构光（Structured Light）</h4>
+                        <span class="tag">精度高</span>
+                        <span class="tag highlight">室内专用</span>
+                        <p style="margin: 12px 0;"><strong>原理：</strong>投射特定光纹图案，通过变形计算深度</p>
+                        <p style="margin: 12px 0;"><strong>精度：</strong>±0.1mm ~ ±1mm</p>
+                        <p style="margin: 12px 0;"><strong>范围：</strong>0.3m - 5m</p>
+                        <p style="margin: 12px 0;"><strong>适用：</strong>砌筑定位、钢筋识别、室内测量</p>
+                        <p style="margin: 12px 0;"><strong>缺点：</strong>强光下失效，户外使用受限</p>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>🔶 ToF（Time of Flight）</h4>
+                        <span class="tag">帧率高</span>
+                        <span class="tag highlight">室内外通用</span>
+                        <p style="margin: 12px 0;"><strong>原理：</strong>测量光脉冲往返时间计算距离</p>
+                        <p style="margin: 12px 0;"><strong>精度：</strong>±1cm ~ ±5cm</p>
+                        <p style="margin: 12px 0;"><strong>范围：</strong>0.5m - 100m</p>
+                        <p style="margin: 12px 0;"><strong>适用：</strong>导航避障、土方测量、大型构件扫描</p>
+                        <p style="margin: 12px 0;"><strong>缺点：</strong>多径干扰，阳光直射影响精度</p>
+                    </div>
+                    <div class="comparison-card">
+                        <h4>🟩 双目视觉（Stereo Vision）</h4>
+                        <span class="tag">成本低</span>
+                        <span class="tag highlight">依赖算力</span>
+                        <p style="margin: 12px 0;"><strong>原理：</strong>模拟人眼视差，通过图像匹配计算深度</p>
+                        <p style="margin: 12px 0;"><strong>精度：</strong>与距离平方成反比，近处可达±1mm</p>
+                        <p style="margin: 12px 0;"><strong>范围：</strong>0.1m - 10m（取决于基线）</p>
+                        <p style="margin: 12px 0;"><strong>适用：</strong>近距离精细操作、纹理丰富场景</p>
+                        <p style="margin: 12px 0;"><strong>缺点：</strong>弱纹理区域失效，计算量大</p>
+                    </div>
+                </div>
+
+                <p>在实际应用中，高端建筑机器人往往采用<strong>多传感器融合</strong>方案。例如，拓疆者的砌筑机器人同时搭载结构光相机（用于近距离砖块定位）和激光雷达（用于大范围导航），通过卡尔曼滤波或因子图优化算法实现多源数据的时空对齐。</p>
+
+                <!-- Chart: Sensor Fusion Architecture -->
+                <div class="chart-container">
+                    <div class="chart-title">多传感器融合架构图</div>
+                    <svg viewBox="0 0 800 450" id="sensorFusion">
+                        <!-- Perception Layer -->
+                        <rect x="50" y="50" width="200" height="80" rx="8" fill="#E8F4FD" stroke="#3498DB" stroke-width="2"/>
+                        <text x="150" y="80" text-anchor="middle" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#1E3A5F">视觉传感器层</text>
+                        <text x="150" y="100" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">RGB-D相机 / 激光雷达 / 双目</text>
+                        <text x="150" y="115" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">超声波 / IMU / 编码器</text>
+
+                        <!-- Data Preprocessing -->
+                        <rect x="300" y="50" width="200" height="80" rx="8" fill="#FFF3E0" stroke="#E67E22" stroke-width="2"/>
+                        <text x="400" y="80" text-anchor="middle" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#1E3A5F">数据预处理</text>
+                        <text x="400" y="100" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">去噪 / 滤波 / 时序同步</text>
+                        <text x="400" y="115" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">外参标定 / 时间戳对齐</text>
+
+                        <!-- Feature Extraction -->
+                        <rect x="550" y="50" width="200" height="80" rx="8" fill="#E8F8F5" stroke="#27AE60" stroke-width="2"/>
+                        <text x="650" y="80" text-anchor="middle" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#1E3A5F">特征提取</text>
+                        <text x="650" y="100" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">点云配准 / 视觉特征点</text>
+                        <text x="650" y="115" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">深度学习语义分割</text>
+
+                        <!-- Arrows Layer 1 -->
+                        <path d="M 250 90 L 300 90" stroke="#1E3A5F" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+                        <path d="M 500 90 L 550 90" stroke="#1E3A5F" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+
+                        <!-- Fusion Algorithms -->
+                        <rect x="300" y="180" width="200" height="100" rx="8" fill="#F5EEF8" stroke="#9B59B6" stroke-width="2"/>
+                        <text x="400" y="205" text-anchor="middle" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#1E3A5F">融合算法层</text>
+                        <text x="400" y="225" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">卡尔曼滤波 (EKF/UKF)</text>
+                        <text x="400" y="242" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">因子图优化 (G2O/GTSAM)</text>
+                        <text x="400" y="259" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">D-S证据理论 / 贝叶斯网络</text>
+
+                        <!-- Arrows to Fusion -->
+                        <path d="M 150 130 L 150 160 L 300 210" stroke="#1E3A5F" stroke-width="2" fill="none"/>
+                        <path d="M 650 130 L 650 160 L 500 210" stroke="#1E3A5F" stroke-width="2" fill="none"/>
+
+                        <!-- Output Layer -->
+                        <rect x="300" y="330" width="200" height="80" rx="8" fill="#FDEDEC" stroke="#E74C3C" stroke-width="2"/>
+                        <text x="400" y="360" text-anchor="middle" font-family="Noto Sans SC" font-size="13" font-weight="600" fill="#1E3A5F">融合输出</text>
+                        <text x="400" y="380" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">机器人位姿 (x,y,z,roll,pitch,yaw)</text>
+                        <text x="400" y="395" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">环境语义地图 / 障碍物列表</text>
+
+                        <!-- Arrow to Output -->
+                        <path d="M 400 280 L 400 330" stroke="#1E3A5F" stroke-width="2" marker-end="url(#arrowhead)" fill="none"/>
+
+                        <!-- Arrow Definition -->
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                                <polygon points="0 0, 10 3.5, 0 7" fill="#1E3A5F"/>
+                            </marker>
+                        </defs>
+                    </svg>
+                </div>
+
+                <h4>SLAM导航与定位技术</h4>
+
+                <p>同步定位与地图构建（SLAM）是建筑机器人实现自主导航的核心技术。在建筑工地这种动态变化的环境中，SLAM系统需要解决以下关键问题：</p>
+
+                <ul style="margin: 16px 0; padding-left: 24px;">
+                    <li><strong>动态障碍物处理：</strong>工地人员、车辆的频繁移动会导致传统SLAM算法失效，需要结合语义分割识别可移动物体</li>
+                    <li><strong>大尺度地图管理：</strong>大型工地可能跨越数千平方米，需要高效的地图分层存储和加载机制</li>
+                    <li><strong>回环检测：</strong>在长路径运行后修正累计误差，确保全局一致性</li>
+                    <li><strong>多机器人协作：</strong>多台机器人共享地图信息，实现分布式SLAM</li>
+                </ul>
+
+                <!-- SLAM Flow Chart -->
+                <div class="chart-container">
+                    <div class="chart-title">SLAM系统工作流程</div>
+                    <div class="mermaid-container">
+                        <div class="mermaid">
+graph TD
+    A[传感器输入<br/>LiDAR/视觉/IMU] --> B[前端里程计<br/>帧间匹配]
+    B --> C[局部地图构建<br/>点云/栅格/特征]
+    C --> D[回环检测<br/>DBoW/ScanContext]
+    D -->|检测到回环| E[后端优化<br/>BA/因子图]
+    D -->|未检测到| C
+    E --> F[全局地图更新]
+    F --> G[位姿输出<br/>x,y,z,θ]
+    G --> H[路径规划<br/>A*/Dijkstra/RRT]
+    H --> I[运动控制<br/>速度/转向指令]
+    I --> A
+                        </div>
+                    </div>
+                </div>
+
+                <h3 id="control">3.2 决策与控制</h3>
+
+                <h4>基于BIM的任务规划</h4>
+
+                <p>建筑信息模型（BIM）为机器人提供了"数字蓝图"，使其能够理解建筑的几何结构、材料属性和施工顺序。基于BIM的任务规划系统需要将高层的施工计划转化为机器人可执行的低级指令序列。</p>
+
+                <!-- BIM-Robot Integration -->
+                <div class="chart-container">
+                    <div class="chart-title">BIM-机器人协同工作流程</div>
+                    <div class="mermaid-container">
+                        <div class="mermaid">
+sequenceDiagram
+    participant BIM as BIM模型
+    participant TP as 任务规划器
+    participant PM as 路径规划
+    participant Robot as 执行机器人
+    participant Monitor as 监控反馈
+
+    BIM->>TP: 导入IFC模型<br/>构件几何+属性
+    TP->>TP: 施工工序分解<br/>WBS工作包
+    TP->>PM: 作业点坐标序列
+    PM->>PM: 碰撞检测<br/>避障路径计算
+    PM->>Robot: 下发轨迹+工艺参数
+    Robot->>Robot: 局部避障<br/>力控调整
+    Robot->>Monitor: 实时状态上报
+    Monitor->>BIM: 进度更新<br/>质量数据写入
+    Monitor->>TP: 偏差分析与调整
+                        </div>
+                    </div>
+                </div>
+
+                <p>以砌筑机器人为例，BIM模型提供了每块砖的精确坐标和砂浆用量。任务规划器需要将这些信息转化为机械臂的运动轨迹，考虑以下约束：</p>
+
+                <div class="highlight-box">
+                    <h4>任务规划的约束条件</h4>
+                    <p style="margin-bottom: 0;"><strong>运动学约束：</strong>机械臂关节角度限位、奇异点规避、路径平滑性要求<br>
+                    <strong>动力学约束：</strong>末端负载能力、加速度限制、振动抑制<br>
+                    <strong>工艺约束：</strong>砂浆凝固时间、砖缝厚度公差（通常±2mm）、砌筑顺序（错缝搭接）<br>
+                    <strong>安全约束：</strong>人机协作安全距离、紧急停止响应时间</p>
+                </div>
+
+                <h4>运动控制算法</h4>
+
+                <p>建筑机器人的运动控制涉及正运动学（Forward Kinematics）和逆运动学（Inverse Kinematics）两个核心问题。</p>
+
+                <!-- Kinematics Animation -->
+                <div class="chart-container">
+                    <div class="chart-title">机械臂运动学原理演示</div>
+                    <div class="canvas-container">
+                        <canvas id="kinematicsCanvas" width="600" height="400"></canvas>
+                        <div class="canvas-controls">
+                            <button class="btn btn-primary" onclick="toggleAnimation()">▶ 播放/暂停</button>
+                            <button class="btn btn-secondary" onclick="resetAnimation()">⟲ 重置</button>
+                            <label>关节1: <input type="range" id="joint1" min="-90" max="90" value="0" oninput="updateKinematics()"></label>
+                            <label>关节2: <input type="range" id="joint2" min="-90" max="90" value="45" oninput="updateKinematics()"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <p><strong>正运动学</strong>解决的是"给定关节角度，求末端位姿"的问题。对于串联机械臂，通常采用Denavit-Hartenberg（D-H）参数法建立坐标变换链。而<strong>逆运动学</strong>则更为复杂，需要求解"给定目标位姿，求关节角度"——这是一个多解甚至无解的问题，需要结合优化算法和工程约束寻找最优解。</p>
+
+                <h4>人机协作安全机制</h4>
+
+                <p>建筑工地不可能完全无人化，人机协作是必然选择。安全机制设计需要在生产效率和人员安全之间找到平衡。</p>
+
+                <!-- Safety Zones -->
+                <div class="chart-container">
+                    <div class="chart-title">协作机器人安全区域设置</div>
+                    <svg viewBox="0 0 700 350" id="safetyZones">
+                        <!-- Robot -->
+                        <rect x="100" y="200" width="60" height="80" rx="4" fill="#1E3A5F"/>
+                        <text x="130" y="245" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="white">机器人</text>
+
+                        <!-- Arm -->
+                        <line x1="130" y1="200" x2="250" y2="150" stroke="#1E3A5F" stroke-width="8" stroke-linecap="round"/>
+                        <circle cx="250" cy="150" r="15" fill="#E67E22"/>
+
+                        <!-- Stopping Zone -->
+                        <circle cx="250" cy="150" r="80" fill="rgba(231, 76, 60, 0.2)" stroke="#E74C3C" stroke-width="2" stroke-dasharray="5,5"/>
+                        <text x="250" y="110" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#E74C3C">停止区域<br/>急停</text>
+
+                        <!-- Warning Zone -->
+                        <circle cx="250" cy="150" r="130" fill="rgba(230, 126, 34, 0.15)" stroke="#E67E22" stroke-width="2"/>
+                        <text x="380" y="150" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#E67E22">警告区域<br/>减速运行</text>
+
+                        <!-- Safe Zone -->
+                        <circle cx="250" cy="150" r="180" fill="rgba(39, 174, 96, 0.1)" stroke="#27AE60" stroke-width="1"/>
+                        <text x="430" y="150" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#27AE60">安全区域<br/>全速运行</text>
+
+                        <!-- Worker -->
+                        <circle cx="500" cy="200" r="20" fill="#3498DB"/>
+                        <rect x="485" y="220" width="30" height="50" rx="4" fill="#3498DB"/>
+                        <text x="500" y="290" text-anchor="middle" font-family="Noto Sans SC" font-size="12" fill="#2C3E50">工人</text>
+                    </svg>
+                </div>
+
+                <p>根据ISO/TS 15066协作机器人安全标准，安全机制通常采用分层设计：</p>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>安全层级</th>
+                            <th>触发距离</th>
+                            <th>响应动作</th>
+                            <th>恢复条件</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>停止区域（红色）</td>
+                            <td>&lt; 1m</td>
+                            <td>紧急制动，切断动力</td>
+                            <td>人工确认后重启</td>
+                        </tr>
+                        <tr>
+                            <td>警告区域（橙色）</td>
+                            <td>1-2m</td>
+                            <td>减速至协作速度（≤250mm/s）</td>
+                            <td>人员离开后自动恢复</td>
+                        </tr>
+                        <tr>
+                            <td>安全区域（绿色）</td>
+                            <td>&gt; 2m</td>
+                            <td>全速运行</td>
+                            <td>-</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 id="actuation">3.3 执行机构</h3>
+
+                <h4>末端执行器设计</h4>
+
+                <p>末端执行器（End Effector）是机器人直接与建筑材料和工具交互的部件，其设计需要针对具体施工任务进行专门优化。</p>
+
+                <!-- End Effector Types -->
+                <div class="chart-container">
+                    <div class="chart-title">典型末端执行器类型</div>
+                    <svg viewBox="0 0 900 280" id="endEffectors">
+                        <!-- Gripper -->
+                        <g transform="translate(50, 30)">
+                            <rect width="180" height="220" rx="8" fill="#E8F4FD" stroke="#3498DB" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">真空吸盘</text>
+                            <text x="90" y="50" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">(砌砖/板材)</text>
+                            <!-- Icon -->
+                            <rect x="60" y="70" width="60" height="40" rx="4" fill="#3498DB" opacity="0.3"/>
+                            <rect x="70" y="110" width="40" height="8" fill="#3498DB"/>
+                            <rect x="50" y="118" width="80" height="12" rx="2" fill="#1E3A5F"/>
+                            <text x="90" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">负载: 5-50kg</text>
+                            <text x="90" y="175" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">精度: ±1mm</text>
+                            <text x="90" y="195" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">适用: 光滑表面</text>
+                        </g>
+
+                        <!-- Sprayer -->
+                        <g transform="translate(260, 30)">
+                            <rect width="180" height="220" rx="8" fill="#FFF3E0" stroke="#E67E22" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">喷涂枪</text>
+                            <text x="90" y="50" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">(涂料/砂浆)</text>
+                            <!-- Icon -->
+                            <rect x="70" y="70" width="40" height="60" rx="4" fill="#E67E22" opacity="0.3"/>
+                            <circle cx="90" cy="145" r="15" fill="#E67E22" opacity="0.5"/>
+                            <text x="90" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">流量: 0.5-5L/min</text>
+                            <text x="90" y="175" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">雾化: 20-200μm</text>
+                            <text x="90" y="195" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">适用: 墙面/钢结构</text>
+                        </g>
+
+                        <!-- Welding Torch -->
+                        <g transform="translate(470, 30)">
+                            <rect width="180" height="220" rx="8" fill="#FDEDEC" stroke="#E74C3C" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">焊枪</text>
+                            <text x="90" y="50" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">(电弧/激光)</text>
+                            <!-- Icon -->
+                            <path d="M 70 130 L 110 70 L 110 130 Z" fill="#E74C3C" opacity="0.3"/>
+                            <circle cx="110" cy="130" r="8" fill="#E74C3C"/>
+                            <text x="90" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">电流: 50-500A</text>
+                            <text x="90" y="175" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">送丝: 1-20m/min</text>
+                            <text x="90" y="195" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">适用: 钢结构焊接</text>
+                        </g>
+
+                        <!-- Rebar Tier -->
+                        <g transform="translate(680, 30)">
+                            <rect width="180" height="220" rx="8" fill="#E8F8F5" stroke="#27AE60" stroke-width="2"/>
+                            <text x="90" y="30" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">绑扎钳</text>
+                            <text x="90" y="50" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">(钢筋绑扎)</text>
+                            <!-- Icon -->
+                            <rect x="65" y="70" width="50" height="50" rx="4" fill="#27AE60" opacity="0.3"/>
+                            <line x1="80" y1="130" x2="100" y2="130" stroke="#27AE60" stroke-width="3"/>
+                            <text x="90" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">速度: 0.5s/节点</text>
+                            <text x="90" y="175" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">丝径: 0.8-1.2mm</text>
+                            <text x="90" y="195" text-anchor="middle" font-family="Noto Sans SC" font-size="10" fill="#2C3E50">适用: 钢筋骨架</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <h4>力控与柔顺控制</h4>
+
+                <p>建筑施工涉及大量接触式操作（如按压砖块、涂抹砂浆、打磨表面），单纯的位控往往无法满足工艺要求。力控技术使机器人能够感知并调节与环境的交互力。</p>
+
+                <!-- Force Control Animation -->
+                <div class="chart-container">
+                    <div class="chart-title">力控原理演示</div>
+                    <div class="canvas-container">
+                        <canvas id="forceControlCanvas" width="600" height="300"></canvas>
+                        <div class="canvas-controls">
+                            <label>目标力 (N): <input type="range" id="targetForce" min="0" max="100" value="50" oninput="updateForceControl()"></label>
+                            <span id="forceValue" style="font-family: JetBrains Mono; color: #E67E22; font-weight: 600;">50N</span>
+                        </div>
+                    </div>
+                </div>
+
+                <p>柔顺控制的核心是建立位置与力之间的动态关系。阻抗控制（Impedance Control）是最常用的方法，其数学模型为：</p>
+
+                <pre>Mẍ + Bẋ + Kx = F<sub>ext</sub></pre>
+
+                <p>其中，M、B、K 分别代表目标惯性、阻尼和刚度参数，通过调节这三个参数，可以实现从刚性到柔性的连续过渡。例如，在砌筑过程中，放置砖块阶段需要较高刚度以保证定位精度；而按压阶段则需要较低刚度以避免砖块破损。</p>
+            </section>
+
+            <!-- Section 4: Applications -->
+            <section id="applications">
+                <h2>四、典型应用场景详解</h2>
+
+                <h3 id="masonry">4.1 砌筑机器人</h3>
+
+                <p>砌筑是建筑施工中人力密集度最高的工序之一。传统砌筑工人每天需搬运数百公斤砖块，并在粉尘环境中长时间弯腰作业，导致职业病高发和人员流失严重。砌筑机器人的目标是将这一重复性、高强度的体力劳动自动化。</p>
+
+                <!-- Masonry Robot Case Study -->
+                <div class="case-study">
+                    <div class="case-study-header">
+                        <div class="case-study-icon">🧱</div>
+                        <div>
+                            <div class="case-study-title">Construction Robotics SAM (Semi-Automated Mason)</div>
+                            <div class="case-study-meta">美国 | 2015年商业化 | 全球装机量200+台</div>
+                        </div>
+                    </div>
+                    <p><strong>技术参数：</strong></p>
+                    <ul>
+                        <li>砌筑速度：约300块/小时（熟练工人约500块/小时）</li>
+                        <li>定位精度：±1mm</li>
+                        <li>适用砖型：标准砖、空心砖、砌块（需更换夹具）</li>
+                        <li>工作范围：机械臂半径1.8m</li>
+                        <li>砂浆系统：自动供料，可编程砂浆厚度</li>
+                    </ul>
+                    <p><strong>工作流程：</strong></p>
+                    <ol>
+                        <li>工人将砖块装入料斗（SAM不负责上料）</li>
+                        <li>工人通过平板输入砌筑参数（砖型、砂浆厚度、 pattern）</li>
+                        <li>SAM自动完成取砖、抹浆、定位、放置</li>
+                        <li>工人辅助处理转角、门窗洞口等复杂节点</li>
+                    </ol>
+                </div>
+
+                <!-- Chart: SAM Efficiency Comparison -->
+                <div class="chart-container">
+                    <div class="chart-title">SAM砌筑机器人与人工效率对比</div>
+                    <div id="samEfficiencyChart" style="width:100%;height:300px;"></div>
+                </div>
+
+                <p>从效率对比可以看出，<strong>纯砌筑速度</strong>SAM不及熟练工人，但综合<strong>人工成本</strong>和<strong>施工质量一致性</strong>，SAM在大型项目中具有经济优势。更重要的是，SAM改变了人机分工模式——工人从体力劳动者转变为"辅助操作员"，负责物料供给和质量监督，大幅降低劳动强度。</p>
+
+                <p><strong>国内代表企业：</strong>拓疆者（北京）、中建科技、上海建工。拓疆者的砌筑机器人采用龙门架+机械臂结构，可在整面墙上连续作业，效率可达人工的1.5-2倍。</p>
+
+                <h3 id="welding">4.2 焊接机器人</h3>
+
+                <p>焊接是建筑机器人中技术最成熟的领域，主要得益于汽车工业的深厚积累。钢结构建筑的工厂预制环节已广泛采用焊接机器人，现场焊接仍是挑战。</p>
+
+                <!-- Chart: Welding Efficiency -->
+                <div class="chart-container">
+                    <div class="chart-title">钢结构焊接效率对比（人工 vs 机器人）</div>
+                    <div id="weldingEfficiencyChart" style="width:100%;height:300px;"></div>
+                </div>
+
+                <p><strong>国内代表企业：</strong>中集集团、中建钢构、小库科技。中集的智能化焊接产线已应用于港珠澳大桥、北京大兴机场等重大项目，焊接效率较人工提升3-5倍，一次合格率超过99%。</p>
+
+                <!-- Chart: Weld Tracking Animation -->
+                <div class="chart-container">
+                    <div class="chart-title">焊缝跟踪原理演示</div>
+                    <div class="canvas-container">
+                        <canvas id="weldTrackingCanvas" width="600" height="300"></canvas>
+                        <div class="canvas-controls">
+                            <button class="btn btn-primary" onclick="toggleWeldAnimation()">▶ 播放/暂停</button>
+                            <button class="btn btn-secondary" onclick="resetWeldAnimation()">⟲ 重置</button>
+                        </div>
+                    </div>
+                    <p style="font-size:13px;color:#5D6D7E;text-align:center;margin-top:8px;">演示：激光扫描识别焊缝位置 → 实时调整焊枪姿态 → 保持最佳焊接角度</p>
+                </div>
+
+                <h3 id="painting">4.3 喷涂机器人</h3>
+
+                <p>喷涂是建筑装修中环境污染最严重、工人健康风险最高的工序。传统喷涂工人需佩戴厚重防护装备，在密闭空间或高空作业，长期接触有机溶剂蒸气。喷涂机器人可从根本上解决这些问题。</p>
+
+                <p><strong>产品案例：</strong>PaintJet（美国）专注于外墙喷涂，其机器人配备40米伸缩臂，可在地面完成高层建筑外墙喷涂；国内拓疆者的室内喷涂机器人配备激光测距和自动调平系统，喷涂厚度误差控制在±0.1mm以内。</p>
+
+                <h3 id="3dprinting">4.4 混凝土3D打印</h3>
+
+                <p>混凝土3D打印是建筑机器人领域最具颠覆性的技术之一。它颠覆了"模板-浇筑-拆模"的传统工艺，可实现复杂几何形状的快速成型。</p>
+
+                <p><strong>国内应用案例：</strong>2020年，中国建筑在河北打印了一座两层办公楼，建筑面积约600平方米，用时仅45天（含装修）。但需指出，这仍是示范项目，离大规模商业化还有距离——目前3D打印建筑的造价仍比传统方式高20-30%，主要限制在于材料成本和设备投资。</p>
+
+                <!-- Chart: 3D Print Material Rheology -->
+                <div class="chart-container">
+                    <div class="chart-title">3D打印混凝土流变特性曲线</div>
+                    <div id="rheologyChart" style="width:100%;height:300px;"></div>
+                    <p style="font-size:13px;color:#5D6D7E;text-align:center;margin-top:8px;">可打印窗口：屈服应力需保持在1-10kPa范围，既保证挤出成型又能维持层间稳定性</p>
+                </div>
+
+                <h3 id="rebar">4.5 钢筋绑扎机器人</h3>
+
+                <p>钢筋工程是建筑结构施工的关键环节，绑扎质量直接影响结构安全。人工绑扎存在以下问题：节点质量依赖工人经验、高空作业安全风险、密集钢筋网中操作空间受限。</p>
+
+                <p><strong>国内企业：</strong>碧桂园博智林、上海建工、中建八局。博智林的钢筋绑扎机器人已在佛山某项目试用，单节点绑扎时间约1.5秒，但复杂节点的处理能力仍有待提升。</p>
+            </section>
+
+            <!-- Section 5: Challenges -->
+            <section id="challenges">
+                <h2>五、技术挑战与解决方案</h2>
+
+                <h3>5.1 复杂环境适应性</h3>
+
+                <p>建筑工地与工厂环境的最大区别在于<strong>不确定性</strong>。光照从清晨到傍晚剧烈变化，地面可能因雨水变得泥泞，材料堆放位置每天都在变动，这些都给机器人的感知和导航带来巨大挑战。</p>
+
+                <div class="highlight-box">
+                    <h4>环境适应性技术路线</h4>
+                    <p><strong>短期方案：</strong>结构化改造工地——设置机器人专用通道、固定材料堆放区、搭建防雨棚<br>
+                    <strong>中期方案：</strong>增强感知鲁棒性——多光谱融合、自适应曝光、深度学习去噪<br>
+                    <strong>长期方案：</strong>人机协作分工——机器人专注可标准化作业，人工处理变异环节</p>
+                </div>
+
+                <h3>5.2 精度与效率的平衡</h3>
+
+                <p>建筑施工对精度的要求往往低于精密制造（毫米级vs微米级），但对效率的要求却极为苛刻——工期就是成本。这导致建筑机器人的设计面临独特的权衡：过于精密的机构会提高成本、降低速度，而过于粗糙则无法满足质量要求。</p>
+
+                <p>当前行业共识是：<strong>把人的灵活性与机器人的重复性结合</strong>。机器人负责标准化的"主体作业"（如大面积喷涂、规则区域砌筑），人工负责需要判断和调整的"边缘作业"（如边角处理、异常修复）。</p>
+
+                <!-- Chart: Precision vs Efficiency Trade-off -->
+                <div class="chart-container">
+                    <div class="chart-title">精度-效率权衡曲线与产品定位</div>
+                    <div id="precisionEfficiencyChart" style="width:100%;height:350px;"></div>
+                    <p style="font-size:13px;color:#5D6D7E;text-align:center;margin-top:8px;">X轴：施工效率（平方米/小时或件/小时）| Y轴：定位精度（毫米）| 气泡大小：设备价格</p>
+                </div>
+
+                <h3>5.3 标准与法规</h3>
+
+                <p>建筑机器人的大规模应用还面临标准缺失和法规滞后的问题：</p>
+
+                <ul>
+                    <li><strong>产品标准：</strong>缺乏统一的性能测试方法和安全认证体系</li>
+                    <li><strong>施工规范：</strong>现行建筑规范基于人工施工编写，未考虑机器人工艺特点</li>
+                    <li><strong>责任界定：</strong>机器人施工质量事故的法律责任归属尚不明确</li>
+                    <li><strong>保险体系：</strong>建筑机器人专项保险产品开发滞后</li>
+                </ul>
+
+                <p>中国正在加快相关标准建设。2023年，住建部发布《建筑机器人应用标准（征求意见稿）》，首次系统规定了砌筑、喷涂、焊接等机器人的技术要求。</p>
+
+                <h3>5.4 维护与故障诊断</h3>
+
+                <p>建筑机器人的工作环境恶劣，设备故障率高于工厂机器人。远程监控和预测性维护成为降低运营成本的关键：</p>
+
+                <ul>
+                    <li><strong>状态监测：</strong>振动、温度、电流等关键参数的实时采集</li>
+                    <li><strong>故障预测：</strong>基于机器学习的剩余使用寿命（RUL）预测</li>
+                    <li><strong>远程诊断：</strong>5G网络支持的AR远程协助维修</li>
+                    <li><strong>模块化设计：</strong>关键部件快速更换，减少停机时间</li>
+                </ul>
+            </section>
+
+            <!-- Section 6: ROI Analysis -->
+            <section id="roi">
+                <h2>六、投资回报分析</h2>
+
+                <p>建筑机器人的投资决策需要综合考虑设备成本、人工节省、效率提升和质量改进等多重因素。以下分析基于2024年中国市场数据。</p>
+
+                <h3>6.1 各类型机器人成本对比</h3>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>机器人类型</th>
+                            <th>设备价格（万元）</th>
+                            <th>替代人工数</th>
+                            <th>年运营成本（万元）</th>
+                            <th>回本周期（年）</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>焊接机器人</td>
+                            <td>25-50</td>
+                            <td>3-4人</td>
+                            <td>5-8</td>
+                            <td>1.5-2.5</td>
+                        </tr>
+                        <tr>
+                            <td>喷涂机器人</td>
+                            <td>40-80</td>
+                            <td>4-6人</td>
+                            <td>8-12</td>
+                            <td>2-3</td>
+                        </tr>
+                        <tr>
+                            <td>砌筑机器人</td>
+                            <td>60-120</td>
+                            <td>3-5人</td>
+                            <td>10-15</td>
+                            <td>3-4</td>
+                        </tr>
+                        <tr>
+                            <td>钢筋绑扎机器人</td>
+                            <td>80-150</td>
+                            <td>5-8人</td>
+                            <td>12-18</td>
+                            <td>3.5-5</td>
+                        </tr>
+                        <tr>
+                            <td>混凝土3D打印机</td>
+                            <td>100-300</td>
+                            <td>视项目而定</td>
+                            <td>20-40</td>
+                            <td>5+（示范项目阶段）</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>6.2 ROI计算器</h3>
+
+                <p>使用以下计算器，可根据您的具体项目参数估算建筑机器人的投资回报：</p>
+
+                <!-- ROI Calculator -->
+                <div class="roi-calculator">
+                    <h3 style="text-align: center;">建筑机器人ROI计算器</h3>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>设备投资（万元）</span>
+                            <span class="slider-value" id="investValue">80</span>
+                        </div>
+                        <input type="range" id="investSlider" min="20" max="300" value="80" oninput="updateROI()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>替代人工数量（人）</span>
+                            <span class="slider-value" id="workerValue">4</span>
+                        </div>
+                        <input type="range" id="workerSlider" min="1" max="15" value="4" oninput="updateROI()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>人工年成本（万元/人）</span>
+                            <span class="slider-value" id="laborValue">12</span>
+                        </div>
+                        <input type="range" id="laborSlider" min="6" max="25" value="12" oninput="updateROI()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>年运营费用（万元）</span>
+                            <span class="slider-value" id="opexValue">12</span>
+                        </div>
+                        <input type="range" id="opexSlider" min="3" max="50" value="12" oninput="updateROI()">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>效率提升（%）</span>
+                            <span class="slider-value" id="effValue">30</span>
+                        </div>
+                        <input type="range" id="effSlider" min="0" max="100" value="30" oninput="updateROI()">
+                    </div>
+
+                    <div class="roi-results">
+                        <div class="roi-card">
+                            <div class="roi-card-value" id="paybackResult">2.1</div>
+                            <div class="roi-card-label">回本周期（年）</div>
+                        </div>
+                        <div class="roi-card">
+                            <div class="roi-card-value" id="annualSave">38.4</div>
+                            <div class="roi-card-label">年节省成本（万元）</div>
+                        </div>
+                        <div class="roi-card">
+                            <div class="roi-card-value" id="roiResult">180%</div>
+                            <div class="roi-card-label">5年ROI</div>
+                        </div>
+                    </div>
+
+                    <div id="roiChart" style="width: 100%; height: 300px; margin-top: 24px;"></div>
+                </div>
+
+                <h3>6.3 租赁 vs 购买决策</h3>
+
+                <p>对于不确定长期需求的施工企业，租赁是一种降低风险的灵活选择。目前市场上主要提供两种模式：</p>
+
+                <ul>
+                    <li><strong>设备租赁：</strong>按天或按月租赁机器人设备，价格约为设备价值的0.3-0.5%/天。适合短期项目或试点应用。</li>
+                    <li><strong>服务外包：</strong>按工程量付费（如按砌筑立方或喷涂面积），由设备厂商提供"交钥匙"服务。适合希望完全外包技术风险的企业。</li>
+                </ul>
+
+                <p>决策建议：年利用率超过60%建议购买，低于40%建议租赁，中间区间需综合考量资金成本和维护能力。</p>
+            </section>
+
+            <!-- Section 7: Future Trends -->
+            <section id="future">
+                <h2>七、未来趋势展望</h2>
+
+                <h3>7.1 AI大模型的应用前景</h3>
+
+                <p>2023年以来，以大语言模型（LLM）和多模态模型为代表的AI技术突破，为建筑机器人带来了新的可能性：</p>
+
+                <ul>
+                    <li><strong>自然语言交互：</strong>施工人员可用口语化指令控制机器人，"把这面墙的第三层砖砌好，注意和左边对齐"</li>
+                    <li><strong>视觉理解增强：</strong>基于视觉大模型的零样本识别能力，无需针对每种材料训练专用模型</li>
+                    <li><strong>异常诊断：</strong>结合施工日志和传感器数据，自动分析质量问题根因</li>
+                </ul>
+
+                <h3>7.2 多机协作与群体智能</h3>
+
+                <p>未来的建筑工地将不是单台机器人的独角戏，而是多台不同类型机器人的协同作业。这要求：</p>
+
+                <ul>
+                    <li><strong>任务分解与分配：</strong>中央调度系统根据机器人能力特点分配任务</li>
+                    <li><strong>时空协调：</strong>避免多机路径冲突，优化整体作业节拍</li>
+                    <li><strong>动态重构：</strong>当某台机器人故障时，其他机器人自动接管其任务</li>
+                </ul>
+
+                <h3>7.3 数字孪生与虚实联动</h3>
+
+                <p>数字孪生技术将实现物理工地与虚拟模型的实时同步。BIM模型不再是静态设计图，而是持续更新的"活数据"：</p>
+
+                <ul>
+                    <li>机器人实时扫描施工结果，与设计模型比对</li>
+                    <li>自动计算偏差，触发返工或设计变更流程</li>
+                    <li>积累历史数据，优化未来项目的设计和施工方案</li>
+                </ul>
+
+                <!-- Future Roadmap -->
+                <div class="chart-container">
+                    <div class="chart-title">建筑机器人技术发展路线图</div>
+                    <svg viewBox="0 0 900 200" id="futureRoadmap">
+                        <!-- Timeline -->
+                        <line x1="100" y1="100" x2="800" y2="100" stroke="#E5E8E8" stroke-width="4"/>
+
+                        <!-- 2024 -->
+                        <circle cx="150" cy="100" r="8" fill="#1E3A5F"/>
+                        <text x="150" y="70" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#1E3A5F">2024</text>
+                        <text x="150" y="140" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">单机作业成熟</text>
+                        <text x="150" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">焊接/喷涂普及</text>
+
+                        <!-- 2026 -->
+                        <circle cx="350" cy="100" r="8" fill="#E67E22"/>
+                        <text x="350" y="70" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#E67E22">2026</text>
+                        <text x="350" y="140" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">双机协作试点</text>
+                        <text x="350" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">砌筑规模化</text>
+
+                        <!-- 2028 -->
+                        <circle cx="550" cy="100" r="8" fill="#27AE60"/>
+                        <text x="550" y="70" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#27AE60">2028</text>
+                        <text x="550" y="140" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">多机协同作业</text>
+                        <text x="550" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">AI深度融合</text>
+
+                        <!-- 2030 -->
+                        <circle cx="750" cy="100" r="8" fill="#9B59B6"/>
+                        <text x="750" y="70" text-anchor="middle" font-family="Noto Sans SC" font-size="14" font-weight="600" fill="#9B59B6">2030+</text>
+                        <text x="750" y="140" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">全自动工地</text>
+                        <text x="750" y="155" text-anchor="middle" font-family="Noto Sans SC" font-size="11" fill="#5D6D7E">数字孪生闭环</text>
+                    </svg>
+                </div>
+            </section>
+
+            <!-- Section 8: Conclusion -->
+            <section id="conclusion">
+                <h2>八、结语</h2>
+
+                <p>建筑机器人正在从概念走向现实，从实验室走向工地。这一进程不会一蹴而就，也不会完全取代人类工人——更准确地说，它将重塑建筑行业的生产方式和人机协作模式。</p>
+
+                <p>对于建筑企业决策者而言，当前是布局建筑机器人的关键窗口期。焊接和喷涂机器人已进入投资回报期，可作为首选切入点；砌筑和钢筋绑扎机器人适合有长期工程需求的大型企业进行试点；混凝土3D打印则更适合作为技术储备，关注其成熟时机。</p>
+
+                <p>技术进步的步伐不会停止。随着AI、传感器和材料科学的持续突破，建筑机器人将越来越智能、越来越可靠、越来越经济。未来的建筑工地，将是人类创造力与机器执行力的完美融合——人负责设计、决策和创意，机器人负责重复、危险和精密的执行。</p>
+
+                <p>建筑行业的自动化浪潮已经到来，拥抱变革者将获得竞争优势，观望迟疑者将面临更大的成本压力和用工困境。希望本文能为您的技术决策提供有价值的参考。</p>
+
+                <div class="info-box">
+                    <div class="info-box-title">文章信息</div>
+                    <p style="margin-bottom: 0;">
+                        <strong>作者：</strong>建筑机器人技术研究团队<br>
+                        <strong>字数：</strong>约12,000字<br>
+                        <strong>图表：</strong>26张<br>
+                        <strong>更新时间：</strong>2024年
+                    </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Back to Top Button -->
+    <button class="back-to-top" id="backToTop" onclick="scrollToTop()">↑</button>
+
+    <!-- JavaScript -->
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+
+        // Progress Bar
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const progress = (scrollTop / scrollHeight) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+
+            // Back to top button
+            const backToTop = document.getElementById('backToTop');
+            if (scrollTop > 300) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+        });
+
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Navigation highlighting
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (scrollY >= sectionTop - 200) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // ===== ECharts: Market Growth Chart =====
+        const marketChart = echarts.init(document.getElementById('marketGrowthChart'));
+        const marketOption = {
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: { type: 'cross' }
+            },
+            legend: {
+                data: ['焊接机器人', '喷涂机器人', '砌筑机器人', '其他'],
+                bottom: 0
+            },
+            grid: {
+                left: '3%',
+                right: '4%',
+                bottom: '15%',
+                containLabel: true
+            },
+            xAxis: {
+                type: 'category',
+                data: ['2023', '2024', '2025', '2026', '2027', '2028', '2029', '2030']
+            },
+            yAxis: {
+                type: 'value',
+                name: '市场规模（亿美元）'
+            },
+            series: [
+                {
+                    name: '焊接机器人',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    data: [4.5, 5.5, 6.8, 8.2, 9.8, 11.5, 13.2, 15.0],
+                    color: '#1E3A5F'
+                },
+                {
+                    name: '喷涂机器人',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    data: [3.2, 4.0, 5.0, 6.2, 7.5, 9.0, 10.5, 12.0],
+                    color: '#E67E22'
+                },
+                {
+                    name: '砌筑机器人',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    data: [2.0, 2.8, 3.8, 5.0, 6.5, 8.2, 10.0, 12.0],
+                    color: '#27AE60'
+                },
+                {
+                    name: '其他',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    data: [5.3, 6.7, 8.4, 10.6, 13.2, 16.3, 19.8, 23.0],
+                    color: '#9B59B6'
+                }
+            ]
+        };
+        marketChart.setOption(marketOption);
+
+        // ===== ROI Calculator =====
+        function updateROI() {
+            const invest = parseFloat(document.getElementById('investSlider').value);
+            const workers = parseFloat(document.getElementById('workerSlider').value);
+            const laborCost = parseFloat(document.getElementById('laborSlider').value);
+            const opex = parseFloat(document.getElementById('opexSlider').value);
+            const eff = parseFloat(document.getElementById('effSlider').value);
+
+            // Update labels
+            document.getElementById('investValue').textContent = invest;
+            document.getElementById('workerValue').textContent = workers;
+            document.getElementById('laborValue').textContent = laborCost;
+            document.getElementById('opexValue').textContent = opex;
+            document.getElementById('effValue').textContent = eff;
+
+            // Calculate
+            const annualLaborSave = workers * laborCost * (1 + eff / 100);
+            const annualNetSave = annualLaborSave - opex;
+            const payback = invest / annualNetSave;
+            const roi5y = ((annualNetSave * 5 - invest) / invest * 100).toFixed(0);
+
+            // Update results
+            document.getElementById('paybackResult').textContent = payback.toFixed(1);
+            document.getElementById('annualSave').textContent = annualNetSave.toFixed(1);
+            document.getElementById('roiResult').textContent = roi5y + '%';
+
+            // Update chart
+            updateROIChart(invest, annualNetSave);
+        }
+
+        let roiChart;
+        function updateROIChart(invest, annualSave) {
+            if (!roiChart) {
+                roiChart = echarts.init(document.getElementById('roiChart'));
+            }
+
+            const years = ['第0年', '第1年', '第2年', '第3年', '第4年', '第5年'];
+            const robotCost = [invest, invest - annualSave, invest - annualSave * 2, invest - annualSave * 3, invest - annualSave * 4, invest - annualSave * 5];
+            const laborCost = [0, annualSave, annualSave * 2, annualSave * 3, annualSave * 4, annualSave * 5];
+
+            const option = {
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['机器人累计成本', '人工累计成本（节省）'] },
+                xAxis: { type: 'category', data: years },
+                yAxis: { type: 'value', name: '累计成本（万元）' },
+                series: [
+                    {
+                        name: '机器人累计成本',
+                        type: 'line',
+                        data: robotCost,
+                        color: '#1E3A5F'
+                    },
+                    {
+                        name: '人工累计成本（节省）',
+                        type: 'line',
+                        data: laborCost,
+                        color: '#E67E22'
+                    }
+                ]
+            };
+            roiChart.setOption(option);
+        }
+        updateROI();
+
+        // ===== Maturity Radar Chart (Canvas) =====
+        function drawMaturityRadar() {
+            const canvas = document.getElementById('maturityRadar');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2 - 20;
+            const maxRadius = 180;
+
+            const labels = ['焊接', '喷涂', '砌筑', '钢筋绑扎', '3D打印', '搬运', '检测'];
+            const trlData = [9, 8, 6, 5, 5, 7, 7]; // 技术就绪度
+            const marketData = [8, 6, 3, 2, 2, 5, 4]; // 市场渗透率
+            const angleStep = (Math.PI * 2) / labels.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid circles
+            ctx.strokeStyle = '#E5E8E8';
+            ctx.lineWidth = 1;
+            for (let i = 1; i <= 5; i++) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, (maxRadius / 5) * i, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Draw axis lines
+            ctx.strokeStyle = '#E5E8E8';
+            for (let i = 0; i < labels.length; i++) {
+                const angle = i * angleStep - Math.PI / 2;
+                const x = centerX + Math.cos(angle) * maxRadius;
+                const y = centerY + Math.sin(angle) * maxRadius;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+
+                // Labels
+                const labelX = centerX + Math.cos(angle) * (maxRadius + 30);
+                const labelY = centerY + Math.sin(angle) * (maxRadius + 30);
+                ctx.fillStyle = '#2C3E50';
+                ctx.font = '13px Noto Sans SC';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(labels[i], labelX, labelY);
+            }
+
+            // Draw TRL data
+            ctx.beginPath();
+            ctx.strokeStyle = '#1E3A5F';
+            ctx.fillStyle = 'rgba(30, 58, 95, 0.2)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i <= labels.length; i++) {
+                const idx = i % labels.length;
+                const angle = idx * angleStep - Math.PI / 2;
+                const radius = (trlData[idx] / 10) * maxRadius;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw Market data
+            ctx.beginPath();
+            ctx.strokeStyle = '#E67E22';
+            ctx.fillStyle = 'rgba(230, 126, 34, 0.2)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i <= labels.length; i++) {
+                const idx = i % labels.length;
+                const angle = idx * angleStep - Math.PI / 2;
+                const radius = (marketData[idx] / 10) * maxRadius;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw data points
+            for (let i = 0; i < labels.length; i++) {
+                const angle = i * angleStep - Math.PI / 2;
+
+                // TRL points
+                const trlRadius = (trlData[i] / 10) * maxRadius;
+                ctx.beginPath();
+                ctx.arc(centerX + Math.cos(angle) * trlRadius, centerY + Math.sin(angle) * trlRadius, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#1E3A5F';
+                ctx.fill();
+
+                // Market points
+                const marketRadius = (marketData[i] / 10) * maxRadius;
+                ctx.beginPath();
+                ctx.arc(centerX + Math.cos(angle) * marketRadius, centerY + Math.sin(angle) * marketRadius, 5, 0, Math.PI * 2);
+                ctx.fillStyle = '#E67E22';
+                ctx.fill();
+            }
+        }
+        drawMaturityRadar();
+
+        // ===== 3D Vision Comparison Chart (ECharts) =====
+        const visionChart = echarts.init(document.getElementById('visionCompareChart'));
+        const visionOption = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { data: ['结构光', 'ToF', '双目视觉'], bottom: 0 },
+            radar: {
+                indicator: [
+                    { name: '精度', max: 10 },
+                    { name: '测距范围', max: 10 },
+                    { name: '帧率', max: 10 },
+                    { name: '户外适应性', max: 10 },
+                    { name: '成本效益', max: 10 },
+                    { name: '计算复杂度', max: 10 }
+                ],
+                radius: '65%'
+            },
+            series: [{
+                type: 'radar',
+                data: [
+                    { value: [9, 4, 7, 2, 5, 6], name: '结构光', itemStyle: { color: '#3498DB' } },
+                    { value: [5, 9, 9, 7, 4, 4], name: 'ToF', itemStyle: { color: '#E67E22' } },
+                    { value: [7, 5, 6, 6, 9, 9], name: '双目视觉', itemStyle: { color: '#27AE60' } }
+                ]
+            }]
+        };
+        if (document.getElementById('visionCompareChart')) visionChart.setOption(visionOption);
+
+        // ===== SAM Efficiency Chart (ECharts) =====
+        const samChart = echarts.init(document.getElementById('samEfficiencyChart'));
+        const samOption = {
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            legend: { data: ['SAM机器人', '熟练工人', '普通工人'], bottom: 0 },
+            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+            xAxis: { type: 'category', data: ['砌筑速度\n(块/小时)', '连续工作时长\n(小时)', '质量一致性\n(%)', '材料浪费率\n(%)'] },
+            yAxis: { type: 'value', max: 100 },
+            series: [
+                { name: 'SAM机器人', type: 'bar', data: [60, 95, 98, 5], itemStyle: { color: '#1E3A5F' } },
+                { name: '熟练工人', type: 'bar', data: [100, 60, 85, 12], itemStyle: { color: '#27AE60' } },
+                { name: '普通工人', type: 'bar', data: [70, 50, 70, 18], itemStyle: { color: '#E67E22' } }
+            ]
+        };
+        if (document.getElementById('samEfficiencyChart')) samChart.setOption(samOption);
+
+        // ===== Welding Efficiency Chart (ECharts) =====
+        const weldingChart = echarts.init(document.getElementById('weldingEfficiencyChart'));
+        const weldingOption = {
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['焊接效率(米/小时)', '一次合格率(%)'], bottom: 0 },
+            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+            xAxis: { type: 'category', data: ['手工电弧焊', '半自动CO2', '机器人焊接'] },
+            yAxis: [
+                { type: 'value', name: '效率', max: 8 },
+                { type: 'value', name: '合格率', max: 100 }
+            ],
+            series: [
+                { name: '焊接效率(米/小时)', type: 'bar', data: [1.5, 3.5, 6.5], itemStyle: { color: '#1E3A5F' } },
+                { name: '一次合格率(%)', type: 'line', yAxisIndex: 1, data: [85, 92, 99], itemStyle: { color: '#E67E22' }, lineStyle: { width: 3 } }
+            ]
+        };
+        if (document.getElementById('weldingEfficiencyChart')) weldingChart.setOption(weldingOption);
+
+        // ===== Weld Tracking Animation (Canvas) =====
+        let weldAnimating = false;
+        let weldProgress = 0;
+        let weldAnimationId = null;
+
+        function drawWeldTracking() {
+            const canvas = document.getElementById('weldTrackingCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw workpiece
+            ctx.fillStyle = '#5D6D7E';
+            ctx.fillRect(50, 180, 500, 40);
+
+            // Draw weld seam line
+            ctx.strokeStyle = '#2C3E50';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, 200);
+            for (let i = 0; i <= 500; i += 10) {
+                const y = 200 + Math.sin(i * 0.02) * 10 + Math.sin(i * 0.05) * 5;
+                ctx.lineTo(50 + i, y);
+            }
+            ctx.stroke();
+
+            // Current position based on progress
+            const currentX = 50 + weldProgress * 500;
+            const currentY = 200 + Math.sin(weldProgress * 500 * 0.02) * 10 + Math.sin(weldProgress * 500 * 0.05) * 5;
+
+            // Draw laser scan area
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.2)';
+            ctx.beginPath();
+            ctx.moveTo(currentX - 30, currentY - 60);
+            ctx.lineTo(currentX + 30, currentY - 60);
+            ctx.lineTo(currentX + 10, currentY);
+            ctx.lineTo(currentX - 10, currentY);
+            ctx.closePath();
+            ctx.fill();
+
+            // Laser lines
+            ctx.strokeStyle = '#E74C3C';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(currentX - 20, currentY - 50);
+            ctx.lineTo(currentX, currentY);
+            ctx.moveTo(currentX + 20, currentY - 50);
+            ctx.lineTo(currentX, currentY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Robot arm
+            ctx.strokeStyle = '#1E3A5F';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(currentX, currentY - 100);
+            ctx.lineTo(currentX, currentY - 40);
+            ctx.stroke();
+
+            // Welding torch
+            ctx.fillStyle = '#E67E22';
+            ctx.fillRect(currentX - 6, currentY - 40, 12, 25);
+
+            // Weld pool/spark effect
+            if (weldAnimating) {
+                ctx.fillStyle = '#F39C12';
+                ctx.beginPath();
+                ctx.arc(currentX, currentY - 5, 8 + Math.random() * 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Spark particles
+                for (let i = 0; i < 5; i++) {
+                    ctx.fillStyle = '#F1C40F';
+                    const sparkX = currentX + (Math.random() - 0.5) * 40;
+                    const sparkY = currentY - 10 - Math.random() * 30;
+                    ctx.beginPath();
+                    ctx.arc(sparkX, sparkY, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Completed weld
+            if (weldProgress > 0) {
+                ctx.strokeStyle = '#E67E22';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(50, 200);
+                for (let i = 0; i <= weldProgress * 500; i += 5) {
+                    const y = 200 + Math.sin(i * 0.02) * 10 + Math.sin(i * 0.05) * 5;
+                    ctx.lineTo(50 + i, y);
+                }
+                ctx.stroke();
+            }
+
+            // Labels
+            ctx.fillStyle = '#5D6D7E';
+            ctx.font = '12px Noto Sans SC';
+            ctx.textAlign = 'left';
+            ctx.fillText('激光扫描识别焊缝', currentX - 80, currentY - 70);
+            ctx.fillText('实时调整焊枪姿态', currentX + 40, currentY - 50);
+        }
+
+        function animateWeld() {
+            if (!weldAnimating) return;
+            weldProgress += 0.005;
+            if (weldProgress >= 1) weldProgress = 0;
+            drawWeldTracking();
+            weldAnimationId = requestAnimationFrame(animateWeld);
+        }
+
+        function toggleWeldAnimation() {
+            weldAnimating = !weldAnimating;
+            if (weldAnimating) animateWeld();
+            else if (weldAnimationId) cancelAnimationFrame(weldAnimationId);
+        }
+
+        function resetWeldAnimation() {
+            weldProgress = 0;
+            weldAnimating = false;
+            if (weldAnimationId) cancelAnimationFrame(weldAnimationId);
+            drawWeldTracking();
+        }
+
+        drawWeldTracking();
+
+        // ===== Rheology Chart (ECharts) =====
+        const rheologyChart = echarts.init(document.getElementById('rheologyChart'));
+        const rheologyOption = {
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['普通混凝土', '3D打印专用', '可打印窗口下限', '可打印窗口上限'], bottom: 0 },
+            grid: { left: '3%', right: '4%', bottom: '15%', containLabel: true },
+            xAxis: { type: 'category', data: ['0h', '0.5h', '1h', '1.5h', '2h', '2.5h', '3h'], name: '时间' },
+            yAxis: { type: 'value', name: '屈服应力(kPa)', max: 15 },
+            series: [
+                { name: '普通混凝土', type: 'line', data: [0.5, 2, 8, null, null, null, null], smooth: true, itemStyle: { color: '#95A5A6' } },
+                { name: '3D打印专用', type: 'line', data: [2, 3, 4, 5, 6, 7, 8], smooth: true, itemStyle: { color: '#1E3A5F' } },
+                { name: '可打印窗口下限', type: 'line', data: [1, 1, 1, 1, 1, 1, 1], lineStyle: { type: 'dashed', color: '#27AE60' }, itemStyle: { color: '#27AE60' }, symbol: 'none' },
+                { name: '可打印窗口上限', type: 'line', data: [10, 10, 10, 10, 10, 10, 10], lineStyle: { type: 'dashed', color: '#E74C3C' }, itemStyle: { color: '#E74C3C' }, symbol: 'none' },
+                { name: '可打印区域', type: 'line', data: [], markArea: { silent: true, data: [[{ yAxis: 1 }, { yAxis: 10 }]], itemStyle: { color: 'rgba(39, 174, 96, 0.1)' } } }
+            ]
+        };
+        if (document.getElementById('rheologyChart')) rheologyChart.setOption(rheologyOption);
+
+        // ===== Precision vs Efficiency Chart (ECharts) =====
+        const peChart = echarts.init(document.getElementById('precisionEfficiencyChart'));
+        const peOption = {
+            tooltip: {
+                trigger: 'item',
+                formatter: function(params) {
+                    return params.data[3] + '<br/>效率: ' + params.data[0] + '<br/>精度: ' + params.data[1] + 'mm<br/>价格: ' + params.data[2] + '万元';
+                }
+            },
+            grid: { left: '10%', right: '15%', top: '15%', bottom: '15%' },
+            xAxis: { type: 'value', name: '施工效率', nameLocation: 'middle', nameGap: 30, scale: true },
+            yAxis: { type: 'value', name: '定位精度(mm)', inverse: true, scale: true },
+            series: [{
+                type: 'scatter',
+                symbolSize: function(data) { return Math.sqrt(data[2]) * 8; },
+                data: [
+                    [100, 2, 80, '砌筑机器人A'],
+                    [60, 1, 120, '砌筑机器人B'],
+                    [150, 5, 40, '喷涂机器人A'],
+                    [120, 3, 60, '喷涂机器人B'],
+                    [200, 8, 30, '焊接机器人A'],
+                    [180, 5, 50, '焊接机器人B'],
+                    [80, 10, 150, '钢筋机器人'],
+                    [50, 3, 200, '3D打印机'],
+                    [30, 20, 5, '人工砌筑'],
+                    [40, 15, 3, '人工喷涂'],
+                    [25, 25, 4, '人工焊接']
+                ],
+                itemStyle: {
+                    color: function(params) {
+                        const colors = ['#1E3A5F', '#2980B9', '#E67E22', '#F39C12', '#27AE60', '#2ECC71', '#9B59B6', '#E74C3C', '#95A5A6', '#7F8C8D', '#BDC3C7'];
+                        return colors[params.dataIndex % colors.length];
+                    }
+                }
+            }]
+        };
+        if (document.getElementById('precisionEfficiencyChart')) peChart.setOption(peOption);
+
+        // ===== Responsive Charts =====
+        window.addEventListener('resize', () => {
+            marketChart.resize();
+            if (roiChart) roiChart.resize();
+            if (visionChart) visionChart.resize();
+            if (samChart) samChart.resize();
+            if (weldingChart) weldingChart.resize();
+            if (rheologyChart) rheologyChart.resize();
+            if (peChart) peChart.resize();
+            drawMaturityRadar();
+            drawWeldTracking();
+        });
+    </script>
+</body>
+</html>
