@@ -1979,6 +1979,185 @@ sequenceDiagram
         let weldProgress = 0;
         let weldAnimationId = null;
 
+        // ===== Kinematics Demo (Canvas) =====
+        let kinematicsAnimating = true;
+        let kinematicsAnimationId = null;
+        let time = 0;
+
+        function drawKinematics() {
+            const canvas = document.getElementById('kinematicsCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const centerX = 100;
+            const centerY = 350;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Get joint angles from sliders or animation
+            let joint1, joint2;
+            const j1Slider = document.getElementById('joint1');
+            const j2Slider = document.getElementById('joint2');
+
+            if (kinematicsAnimating) {
+                joint1 = Math.sin(time) * 45;
+                joint2 = Math.cos(time * 0.7) * 45 + 45;
+                if (j1Slider) j1Slider.value = joint1;
+                if (j2Slider) j2Slider.value = joint2;
+            } else {
+                joint1 = j1Slider ? parseFloat(j1Slider.value) : 0;
+                joint2 = j2Slider ? parseFloat(j2Slider.value) : 45;
+            }
+
+            const rad1 = joint1 * Math.PI / 180;
+            const rad2 = joint2 * Math.PI / 180;
+
+            // Arm lengths
+            const L1 = 120;
+            const L2 = 100;
+
+            // Calculate joint positions
+            const joint1X = centerX + L1 * Math.cos(rad1 - Math.PI/2);
+            const joint1Y = centerY + L1 * Math.sin(rad1 - Math.PI/2);
+            const endX = joint1X + L2 * Math.cos(rad1 + rad2 - Math.PI/2);
+            const endY = joint1Y + L2 * Math.sin(rad1 + rad2 - Math.PI/2);
+
+            // Draw coordinate system
+            ctx.strokeStyle = '#BDC3C7';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(centerX - 50, centerY);
+            ctx.lineTo(centerX + 300, centerY);
+            ctx.moveTo(centerX, centerY + 50);
+            ctx.lineTo(centerX, centerY - 250);
+            ctx.stroke();
+
+            // Draw base
+            ctx.fillStyle = '#1E3A5F';
+            ctx.fillRect(centerX - 20, centerY - 10, 40, 20);
+
+            // Draw link 1
+            ctx.strokeStyle = '#1E3A5F';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(joint1X, joint1Y);
+            ctx.stroke();
+
+            // Draw joint 1
+            ctx.fillStyle = '#E67E22';
+            ctx.beginPath();
+            ctx.arc(joint1X, joint1Y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw link 2
+            ctx.strokeStyle = '#2980B9';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(joint1X, joint1Y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+
+            // Draw end effector
+            ctx.fillStyle = '#27AE60';
+            ctx.beginPath();
+            ctx.arc(endX, endY, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw angle arcs
+            ctx.strokeStyle = '#E67E22';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 30, -Math.PI/2 + rad1, -Math.PI/2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#2980B9';
+            ctx.beginPath();
+            ctx.arc(joint1X, joint1Y, 25, -Math.PI/2 + rad1 + rad2, -Math.PI/2 + rad1);
+            ctx.stroke();
+
+            // Labels
+            ctx.fillStyle = '#2C3E50';
+            ctx.font = '12px Noto Sans SC';
+            ctx.textAlign = 'left';
+            ctx.fillText('θ₁: ' + joint1.toFixed(1) + '°', 20, 30);
+            ctx.fillText('θ₂: ' + joint2.toFixed(1) + '°', 20, 50);
+            ctx.fillText('末端 X: ' + (endX - centerX).toFixed(1), 20, 70);
+            ctx.fillText('末端 Y: ' + (centerY - endY).toFixed(1), 20, 90);
+
+            // Legend
+            ctx.fillStyle = '#1E3A5F';
+            ctx.fillRect(400, 30, 15, 15);
+            ctx.fillStyle = '#2C3E50';
+            ctx.fillText('基座', 420, 42);
+            ctx.fillStyle = '#E67E22';
+            ctx.fillRect(400, 55, 15, 15);
+            ctx.fillStyle = '#2C3E50';
+            ctx.fillText('关节1', 420, 67);
+            ctx.fillStyle = '#2980B9';
+            ctx.fillRect(400, 80, 15, 15);
+            ctx.fillStyle = '#2C3E50';
+            ctx.fillText('关节2', 420, 92);
+            ctx.fillStyle = '#27AE60';
+            ctx.fillRect(400, 105, 15, 15);
+            ctx.fillStyle = '#2C3E50';
+            ctx.fillText('末端执行器', 420, 117);
+
+            // Draw trajectory trace
+            if (kinematicsAnimating) {
+                ctx.fillStyle = 'rgba(39, 174, 96, 0.3)';
+                for (let t = 0; t < time; t += 0.1) {
+                    const t1 = Math.sin(t) * 45;
+                    const t2 = Math.cos(t * 0.7) * 45 + 45;
+                    const r1 = t1 * Math.PI / 180;
+                    const r2 = t2 * Math.PI / 180;
+                    const jx = centerX + L1 * Math.cos(r1 - Math.PI/2);
+                    const jy = centerY + L1 * Math.sin(r1 - Math.PI/2);
+                    const ex = jx + L2 * Math.cos(r1 + r2 - Math.PI/2);
+                    const ey = jy + L2 * Math.sin(r1 + r2 - Math.PI/2);
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        function animateKinematics() {
+            if (!kinematicsAnimating) return;
+            time += 0.02;
+            drawKinematics();
+            kinematicsAnimationId = requestAnimationFrame(animateKinematics);
+        }
+
+        function toggleAnimation() {
+            kinematicsAnimating = !kinematicsAnimating;
+            if (kinematicsAnimating) {
+                animateKinematics();
+            } else {
+                if (kinematicsAnimationId) cancelAnimationFrame(kinematicsAnimationId);
+            }
+        }
+
+        function resetAnimation() {
+            kinematicsAnimating = false;
+            time = 0;
+            if (kinematicsAnimationId) cancelAnimationFrame(kinematicsAnimationId);
+            const j1Slider = document.getElementById('joint1');
+            const j2Slider = document.getElementById('joint2');
+            if (j1Slider) j1Slider.value = 0;
+            if (j2Slider) j2Slider.value = 45;
+            drawKinematics();
+        }
+
+        function updateKinematics() {
+            kinematicsAnimating = false;
+            if (kinematicsAnimationId) cancelAnimationFrame(kinematicsAnimationId);
+            drawKinematics();
+        }
+
+        drawKinematics();
+        animateKinematics();
+
         function drawWeldTracking() {
             const canvas = document.getElementById('weldTrackingCanvas');
             if (!canvas) return;
@@ -2169,6 +2348,7 @@ sequenceDiagram
             if (peChart) peChart.resize();
             drawMaturityRadar();
             drawWeldTracking();
+            drawKinematics();
         });
     </script>
 </body>
